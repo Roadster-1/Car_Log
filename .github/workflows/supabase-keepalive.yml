@@ -1,0 +1,44 @@
+name: Supabase Keep-Alive Ping
+
+on:
+  schedule:
+    # 매주 월요일·목요일 오전 9시 (KST = UTC+9) -> UTC 00:00 (월=1, 목=4)
+    - cron: "0 0 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API (limit=1)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::GitHub Secrets(SUPABASE_URL, SUPABASE_ANON_KEY)가 설정되지 않았습니다."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          ENDPOINT="${BASE_URL}/rest/v1/app_settings?select=key&limit=1"
+
+          echo "Pinging Supabase at $(date -u '+%Y-%m-%d %H:%M:%S UTC') ..."
+          RESPONSE=$(curl -sS -w "\n%{http_code}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Accept: application/json" \
+            "$ENDPOINT")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          echo "HTTP Status: ${HTTP_CODE}"
+          echo "Response: ${BODY}"
+
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "::error::Supabase keep-alive ping failed with HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+          echo "✅ Supabase DB 활성 상태 확인 완료 (HTTP 200)"
