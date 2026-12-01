@@ -2970,8 +2970,11 @@
       background: rgba(0,0,0,.82);
       z-index: 1100;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
       backdrop-filter: blur(6px);
       opacity: 0;
       pointer-events: none;
@@ -2984,7 +2987,7 @@
     }
 
     #carCardContent {
-      width: 420px;
+      width: 760px;
       max-width: 94vw;
       background: linear-gradient(160deg, #0e0e1a 0%, #12121f 60%, #1a0a08 100%);
       border: 1px solid rgba(232,93,4,.4);
@@ -2995,19 +2998,111 @@
       transition: width .3s ease, max-width .3s ease
     }
 
-    /* Portrait layout: 9:16 */
+    .cc-right-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      flex: 1;
+    }
+
+    /* Portrait layout: 9:16 smartphone card ratio */
     #carCardContent.portrait {
-      width: 280px;
-      max-width: 90vw
+      display: flex;
+      flex-direction: column;
+      width: 340px;
+      max-width: 92vw;
+      min-height: 604px;
     }
 
     #carCardContent.portrait .cc-photo-wrap {
-      height: 340px
+      width: 100%;
+      height: 250px;
+      flex-shrink: 0;
     }
 
-    /* Landscape layout: default 16:9-ish */
+    /* Landscape layout: 16:9 horizontal card ratio (photo left, specs right) */
+    #carCardContent.landscape {
+      display: grid;
+      grid-template-columns: 44% 56%;
+      width: 760px;
+      max-width: 94vw;
+      min-height: 428px;
+    }
+
     #carCardContent.landscape .cc-photo-wrap {
-      height: 210px
+      width: 100%;
+      height: 100%;
+      min-height: 428px;
+    }
+
+    #carCardContent.landscape .cc-body {
+      padding: 16px 20px 10px;
+    }
+
+    #carCardContent.landscape .cc-section {
+      margin-bottom: 9px;
+    }
+
+    #carCardContent.landscape .cc-footer {
+      padding: 10px 20px 14px;
+    }
+
+    @media (max-width: 680px) {
+      #carCardContent.landscape {
+        grid-template-columns: 40% 60%;
+        min-height: 250px;
+      }
+
+      #carCardContent.landscape .cc-photo-wrap {
+        min-height: 250px;
+      }
+
+      #carCardContent.landscape .cc-photo-overlay {
+        padding: 24px 10px 10px;
+      }
+
+      #carCardContent.landscape .cc-car-name {
+        font-size: 13px;
+        letter-spacing: 1.5px;
+      }
+
+      #carCardContent.landscape .cc-odo {
+        font-size: 10px;
+      }
+
+      #carCardContent.landscape .cc-body {
+        padding: 10px 12px 6px;
+      }
+
+      #carCardContent.landscape .cc-section {
+        margin-bottom: 6px;
+      }
+
+      #carCardContent.landscape .cc-section-title {
+        font-size: 8px;
+        margin-bottom: 3px;
+      }
+
+      #carCardContent.landscape .cc-tune-text,
+      #carCardContent.landscape .cc-empty {
+        font-size: 9.5px;
+        line-height: 1.45;
+      }
+
+      #carCardContent.landscape .cc-lap-time {
+        font-size: 11px;
+      }
+
+      #carCardContent.landscape .cc-footer {
+        padding: 8px 12px 10px;
+      }
+
+      #carCardContent.landscape .cc-export-btn,
+      #carCardContent.landscape .cc-close-btn {
+        padding: 7px 10px;
+        font-size: 11px;
+      }
     }
 
     .cc-layout-toggle {
@@ -3040,7 +3135,23 @@
       width: 100%;
       height: 210px;
       overflow: hidden;
-      background: var(--bg2)
+      background: var(--bg2);
+      touch-action: none;
+    }
+
+    #ccPhotoInner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .cc-photo-wrap.draggable {
+      cursor: grab;
+    }
+
+    .cc-photo-wrap.draggable:active {
+      cursor: grabbing;
     }
 
     /* Bug 1 fix: ensure dynamically injected <img> also gets cover styles */
@@ -3050,7 +3161,90 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      filter: brightness(.85)
+      filter: brightness(.85);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    #ccPhotoInner img.cc-positioned {
+      position: absolute;
+      object-fit: fill;
+      max-width: none;
+      max-height: none;
+    }
+
+    .cc-photo-controls {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 380px;
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    }
+
+    .cc-photo-controls.visible {
+      display: flex;
+    }
+
+    .cc-ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text2);
+    }
+
+    .cc-ctrl-lbl {
+      width: 44px;
+      flex-shrink: 0;
+      font-weight: 600;
+      color: var(--text3);
+    }
+
+    .cc-ctrl-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .cc-ctrl-val {
+      width: 40px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text1);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .cc-ctrl-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--text3);
+    }
+
+    .cc-ctrl-reset {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--text2);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .cc-ctrl-reset:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
     }
 
     .cc-photo-placeholder {
@@ -4398,6 +4592,28 @@
     <div class="cc-layout-toggle">
       <button class="cc-layout-btn active" id="ccLayoutLandscape" onclick="setCarCardLayout('landscape')">⬛ 가로 (Landscape)</button>
       <button class="cc-layout-btn" id="ccLayoutPortrait" onclick="setCarCardLayout('portrait')">📱 세로 (Portrait)</button>
+      <button class="cc-layout-btn" id="ccPhotoAdjustBtn" onclick="toggleCcPhotoControls()">🎛️ 사진 위치·배율</button>
+    </div>
+    <div class="cc-photo-controls" id="ccPhotoControls">
+      <div class="cc-ctrl-row">
+        <span class="cc-ctrl-lbl">배율</span>
+        <input type="range" id="ccZoomRange" min="0.6" max="2.5" step="0.05" value="1" oninput="onCcCtrlInput()">
+        <span class="cc-ctrl-val" id="ccZoomVal">1.00x</span>
+      </div>
+      <div class="cc-ctrl-row">
+        <span class="cc-ctrl-lbl">좌우</span>
+        <input type="range" id="ccPosXRange" min="0" max="100" step="1" value="50" oninput="onCcCtrlInput()">
+        <span class="cc-ctrl-val" id="ccPosXVal">50%</span>
+      </div>
+      <div class="cc-ctrl-row">
+        <span class="cc-ctrl-lbl">상하</span>
+        <input type="range" id="ccPosYRange" min="0" max="100" step="1" value="50" oninput="onCcCtrlInput()">
+        <span class="cc-ctrl-val" id="ccPosYVal">50%</span>
+      </div>
+      <div class="cc-ctrl-foot">
+        <span>💡 사진을 직접 드래그해 위치를 조절할 수 있습니다</span>
+        <button class="cc-ctrl-reset" onclick="resetCcPhotoAdj()">↺ 초기화</button>
+      </div>
     </div>
     <div id="carCardContent" class="landscape">
       <div class="cc-photo-wrap">
@@ -4407,31 +4623,33 @@
           <div class="cc-odo" id="ccOdo">–</div>
         </div>
       </div>
-      <div class="cc-body">
-        <div class="cc-section" id="ccSectionPt">
-          <div class="cc-section-title">⚡ Powertrain</div>
-          <div id="ccTunePt" class="cc-empty">미입력</div>
+      <div class="cc-right-col">
+        <div class="cc-body">
+          <div class="cc-section" id="ccSectionPt">
+            <div class="cc-section-title">⚡ Powertrain</div>
+            <div id="ccTunePt" class="cc-empty">미입력</div>
+          </div>
+          <div class="cc-section" id="ccSectionSc">
+            <div class="cc-section-title">🔧 Suspension / Chassis</div>
+            <div id="ccTuneSc" class="cc-empty">미입력</div>
+          </div>
+          <div class="cc-section" id="ccSectionEw">
+            <div class="cc-section-title">🛞 Exterior / Wheels</div>
+            <div id="ccTuneEw" class="cc-empty">미입력</div>
+          </div>
+          <div class="cc-section" id="ccSectionIn">
+            <div class="cc-section-title">🪑 Interior</div>
+            <div id="ccTuneIn" class="cc-empty">미입력</div>
+          </div>
+          <div class="cc-section">
+            <div class="cc-section-title">🏁 Circuit Best Laps</div>
+            <div id="ccLaps" class="cc-empty">기록 없음</div>
+          </div>
         </div>
-        <div class="cc-section" id="ccSectionSc">
-          <div class="cc-section-title">🔧 Suspension / Chassis</div>
-          <div id="ccTuneSc" class="cc-empty">미입력</div>
+        <div class="cc-footer">
+          <button class="cc-export-btn" onclick="exportCarCard()">📸 명함 이미지 저장</button>
+          <button class="cc-close-btn" onclick="closeCarCard()">닫기</button>
         </div>
-        <div class="cc-section" id="ccSectionEw">
-          <div class="cc-section-title">🛞 Exterior / Wheels</div>
-          <div id="ccTuneEw" class="cc-empty">미입력</div>
-        </div>
-        <div class="cc-section" id="ccSectionIn">
-          <div class="cc-section-title">🪑 Interior</div>
-          <div id="ccTuneIn" class="cc-empty">미입력</div>
-        </div>
-        <div class="cc-section">
-          <div class="cc-section-title">🏁 Circuit Best Laps</div>
-          <div id="ccLaps" class="cc-empty">기록 없음</div>
-        </div>
-      </div>
-      <div class="cc-footer">
-        <button class="cc-export-btn" onclick="exportCarCard()">📸 명함 이미지 저장</button>
-        <button class="cc-close-btn" onclick="closeCarCard()">닫기</button>
       </div>
     </div>
   </div>
@@ -5938,19 +6156,136 @@
 
     // ── Car Card ──
     let _ccLayout = 'landscape'; // 'landscape' | 'portrait'
+    let _ccLastSett = null;
+    const _ccDefaultAdj = () => ({ zoom: 1, x: 50, y: 50 });
+    const _ccPhotoAdj = { landscape: _ccDefaultAdj(), portrait: _ccDefaultAdj() };
+    let _ccSaveTimer = null;
+    let _ccPhotoBounds = null; // { cw, ch, drawW, drawH }
+
+    function _parseCcAdj(raw) {
+      if (!raw) return null;
+      try {
+        const o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (o && typeof o.zoom === 'number' && typeof o.x === 'number' && typeof o.y === 'number') {
+          return {
+            zoom: Math.min(2.5, Math.max(0.6, o.zoom)),
+            x: Math.min(100, Math.max(0, o.x)),
+            y: Math.min(100, Math.max(0, o.y)),
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function _initCcPhotoAdjFromSett(sett) {
+      ['landscape', 'portrait'].forEach(l => {
+        const settVal = sett ? _parseCcAdj(sett['car_card_photo_adj_' + l]) : null;
+        const lsVal = _parseCcAdj(localStorage.getItem('mx5_cc_adj_' + l));
+        _ccPhotoAdj[l] = settVal || lsVal || _ccDefaultAdj();
+      });
+    }
+
+    function _saveCcPhotoAdj(layout) {
+      const adj = _ccPhotoAdj[layout];
+      try { localStorage.setItem('mx5_cc_adj_' + layout, JSON.stringify(adj)); } catch (_) {}
+      if (_ccLastSett) _ccLastSett['car_card_photo_adj_' + layout] = JSON.stringify(adj);
+      clearTimeout(_ccSaveTimer);
+      _ccSaveTimer = setTimeout(() => {
+        fetch('/api/app_settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ['car_card_photo_adj_' + layout]: JSON.stringify(adj) }),
+        }).catch(() => {});
+      }, 450);
+    }
+
+    function syncCcControlsUI() {
+      const adj = _ccPhotoAdj[_ccLayout] || _ccDefaultAdj();
+      $("ccZoomRange").value = adj.zoom;
+      $("ccZoomVal").textContent = adj.zoom.toFixed(2) + "x";
+      $("ccPosXRange").value = Math.round(adj.x);
+      $("ccPosXVal").textContent = Math.round(adj.x) + "%";
+      $("ccPosYRange").value = Math.round(adj.y);
+      $("ccPosYVal").textContent = Math.round(adj.y) + "%";
+    }
+
+    function applyCcPhotoTransform() {
+      const wrap = document.querySelector("#carCardContent .cc-photo-wrap");
+      const img = $("ccPhotoInner")?.querySelector("img");
+      if (!wrap || !img || !img.naturalWidth || !img.naturalHeight) {
+        _ccPhotoBounds = null;
+        if (wrap) wrap.classList.remove("draggable");
+        return;
+      }
+      const cw = wrap.clientWidth;
+      const ch = wrap.clientHeight;
+      if (!cw || !ch) return;
+
+      const natRatio = img.naturalWidth / img.naturalHeight;
+      const conRatio = cw / ch;
+      let baseW, baseH;
+      if (natRatio > conRatio) {
+        baseH = ch;
+        baseW = ch * natRatio;
+      } else {
+        baseW = cw;
+        baseH = cw / natRatio;
+      }
+
+      const adj = _ccPhotoAdj[_ccLayout] || _ccDefaultAdj();
+      const drawW = baseW * adj.zoom;
+      const drawH = baseH * adj.zoom;
+      const left = (cw - drawW) * (adj.x / 100);
+      const top = (ch - drawH) * (adj.y / 100);
+
+      img.classList.add("cc-positioned");
+      img.style.width = drawW + "px";
+      img.style.height = drawH + "px";
+      img.style.left = left + "px";
+      img.style.top = top + "px";
+      img.style.objectFit = "fill";
+      wrap.classList.add("draggable");
+      _ccPhotoBounds = { cw, ch, drawW, drawH };
+    }
+
+    function toggleCcPhotoControls() {
+      const panel = $("ccPhotoControls");
+      const btn = $("ccPhotoAdjustBtn");
+      const isOpen = panel.classList.toggle("visible");
+      btn.classList.toggle("active", isOpen);
+      if (isOpen) syncCcControlsUI();
+    }
+
+    function onCcCtrlInput() {
+      _ccPhotoAdj[_ccLayout] = {
+        zoom: parseFloat($("ccZoomRange").value) || 1,
+        x: parseFloat($("ccPosXRange").value) || 50,
+        y: parseFloat($("ccPosYRange").value) || 50,
+      };
+      syncCcControlsUI();
+      applyCcPhotoTransform();
+      _saveCcPhotoAdj(_ccLayout);
+    }
+
+    function resetCcPhotoAdj() {
+      _ccPhotoAdj[_ccLayout] = _ccDefaultAdj();
+      syncCcControlsUI();
+      applyCcPhotoTransform();
+      _saveCcPhotoAdj(_ccLayout);
+    }
 
     function setCarCardLayout(layout) {
       _ccLayout = layout;
       const content = $("carCardContent");
       content.classList.remove('landscape', 'portrait');
       content.classList.add(layout);
-      document.querySelectorAll('.cc-layout-btn').forEach(b => b.classList.remove('active'));
-      $("ccLayout" + layout.charAt(0).toUpperCase() + layout.slice(1)).classList.add('active');
+      $("ccLayoutLandscape").classList.toggle('active', layout === 'landscape');
+      $("ccLayoutPortrait").classList.toggle('active', layout === 'portrait');
+      syncCcControlsUI();
       // Reload photo for the new layout
       _ccLoadPhoto(_ccLastSett);
+      setTimeout(applyCcPhotoTransform, 320);
     }
-
-    let _ccLastSett = null;
 
     function _ccLoadPhoto(sett) {
       if (!sett) return;
@@ -5958,30 +6293,70 @@
       const photoKey = _ccLayout === 'portrait' ? 'profile_photo_portrait' : 'profile_photo_landscape';
       const src = sett[photoKey] || sett.profile_photo_path || '';
       if (src) {
+        const attachImg = (imgSrc, blobUrl) => {
+          const img = document.createElement('img');
+          img.alt = 'car';
+          img.style.cssText = 'display:block;filter:brightness(.85)';
+          if (blobUrl) img.dataset.blobUrl = blobUrl;
+          img.onload = () => applyCcPhotoTransform();
+          img.src = imgSrc;
+          const prev = photoWrap.querySelector('img[data-blob-url]');
+          if (prev && prev.dataset.blobUrl) URL.revokeObjectURL(prev.dataset.blobUrl);
+          photoWrap.innerHTML = '';
+          photoWrap.appendChild(img);
+          if (img.complete) applyCcPhotoTransform();
+        };
         // Use blob URL to avoid html2canvas CORS issues with same-origin served files
         fetch(src)
           .then(r => r.blob())
           .then(blob => {
-            const blobUrl = URL.createObjectURL(blob);
-            const img = document.createElement('img');
-            img.src = blobUrl;
-            img.alt = 'car';
-            img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.85)';
-            img.dataset.blobUrl = blobUrl;
-            // Revoke previous blob URL if any
-            const prev = photoWrap.querySelector('img[data-blob-url]');
-            if (prev && prev.dataset.blobUrl) URL.revokeObjectURL(prev.dataset.blobUrl);
-            photoWrap.innerHTML = '';
-            photoWrap.appendChild(img);
+            const bUrl = URL.createObjectURL(blob);
+            attachImg(bUrl, bUrl);
           })
-          .catch(() => {
-            // Fallback: direct src
-            photoWrap.innerHTML = `<img src="${src}" alt="car" style="width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.85)">`;
-          });
+          .catch(() => attachImg(src, null));
       } else {
+        _ccPhotoBounds = null;
         photoWrap.innerHTML = '<div class="cc-photo-placeholder">🏎️</div>';
       }
     }
+
+    // Direct pointer drag & wheel zoom on car card photo
+    (() => {
+      let dragging = false;
+      let startX = 0, startY = 0, origX = 50, origY = 50;
+      const getWrap = () => document.querySelector("#carCardContent .cc-photo-wrap");
+      document.addEventListener("pointerdown", e => {
+        const wrap = getWrap();
+        if (!wrap || !wrap.contains(e.target) || !_ccPhotoBounds) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        const adj = _ccPhotoAdj[_ccLayout];
+        origX = adj.x;
+        origY = adj.y;
+        wrap.setPointerCapture?.(e.pointerId);
+      });
+      document.addEventListener("pointermove", e => {
+        if (!dragging || !_ccPhotoBounds) return;
+        const { cw, ch, drawW, drawH } = _ccPhotoBounds;
+        const adj = _ccPhotoAdj[_ccLayout];
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const spanX = cw - drawW;
+        const spanY = ch - drawH;
+        if (Math.abs(spanX) > 1) adj.x = Math.min(100, Math.max(0, origX + (dx / spanX) * 100));
+        if (Math.abs(spanY) > 1) adj.y = Math.min(100, Math.max(0, origY + (dy / spanY) * 100));
+        syncCcControlsUI();
+        applyCcPhotoTransform();
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        _saveCcPhotoAdj(_ccLayout);
+      };
+      document.addEventListener("pointerup", endDrag);
+      document.addEventListener("pointercancel", endDrag);
+    })();
 
     async function openCarCard() {
       const [homeR, lapsR, settR] = await Promise.all([
@@ -5993,6 +6368,8 @@
       const laps = await lapsR.json();
       const sett = await settR.json();
       _ccLastSett = sett;
+      _initCcPhotoAdjFromSett(sett);
+      syncCcControlsUI();
 
       // Apply current layout class
       const content = $("carCardContent");
@@ -6044,6 +6421,7 @@
       }
 
       $("carCardModal").classList.add("visible");
+      requestAnimationFrame(() => applyCcPhotoTransform());
     }
 
     function closeCarCard() {
@@ -6054,12 +6432,16 @@
       const btn = document.querySelector(".cc-export-btn");
       const footer = document.querySelector(".cc-footer");
       const layoutToggle = document.querySelector(".cc-layout-toggle");
+      const photoControls = $("ccPhotoControls");
       const origFooter = footer.style.display;
       const origToggle = layoutToggle ? layoutToggle.style.display : '';
+      const origControls = photoControls ? photoControls.style.display : '';
       footer.style.display = "none";
       if (layoutToggle) layoutToggle.style.display = "none";
+      if (photoControls) photoControls.style.display = "none";
       btn.textContent = "다운로드 중...";
       try {
+        applyCcPhotoTransform();
         // Wait a tick for the image to fully load if just set
         await new Promise(r => setTimeout(r, 150));
         const canvas = await html2canvas($("carCardContent"), {
@@ -6071,6 +6453,7 @@
         });
         footer.style.display = origFooter;
         if (layoutToggle) layoutToggle.style.display = origToggle;
+        if (photoControls) photoControls.style.display = origControls;
         btn.innerHTML = "📸 명함 이미지 저장";
         const link = document.createElement("a");
         const name = ($("ccCarName").textContent || "car_card").replace(/\s+/g, "_");
@@ -6081,6 +6464,7 @@
       } catch (e) {
         footer.style.display = origFooter;
         if (layoutToggle) layoutToggle.style.display = origToggle;
+        if (photoControls) photoControls.style.display = origControls;
         btn.innerHTML = "📸 명함 이미지 저장";
         toast("다운로드 실패: " + e.message, "err");
       }
