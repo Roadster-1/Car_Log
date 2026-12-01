@@ -2587,6 +2587,90 @@
       border-color: var(--blue)
     }
 
+    /* -- Consumable card & modal product ranks (1~3순위) -- */
+    .con-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .con-rank-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .con-rank-badge {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(58, 134, 255, .14);
+      color: var(--blue2);
+    }
+
+    .con-rank-badge.r1 {
+      background: rgba(255, 186, 8, .16);
+      color: #ffba08;
+    }
+
+    .con-rank-name {
+      flex: 1;
+      min-width: 0;
+      color: var(--text1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .con-rank-link {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(58, 134, 255, .3);
+      color: var(--blue2);
+      font-size: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: .2s;
+    }
+
+    .con-rank-link:hover {
+      background: rgba(58, 134, 255, .12);
+      border-color: var(--blue);
+    }
+
+    .mf-rank-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mf-rank-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue2);
+    }
+
+    .mf-rank-title.r1 {
+      color: #ffba08;
+    }
+
     /* ── Sidebar edit mode ── */
     .sb-edit-toggle {
       width: 100%;
@@ -4034,10 +4118,6 @@
           <input type="text" id="acn-spec" placeholder="예: Endless MX72">
         </div>
         <div class="mf">
-          <label>구매 링크 (선택)</label>
-          <input type="url" id="acn-url" placeholder="예: https://...">
-        </div>
-        <div class="mf">
           <label>상세 메모 (선택) — 규격·색상코드 등</label>
           <textarea id="acn-memo" rows="2" placeholder="예: No.51 VR CAP MODEL-01 Low / 색상코드: 34J" style="min-height:56px"></textarea>
         </div>
@@ -4059,6 +4139,23 @@
           <div class="mf"><label>짐카나 런수</label><input type="number" id="acn-gymkhana" min="0" placeholder="0 = 미적용">
           </div>
         </div>
+        <hr class="mf-divider">
+        <div class="mf-section-lbl">제품 순위 (1~3순위)</div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title r1">1순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="acn-p1-name" placeholder="예: 메탈로센 5W-30 GT"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="acn-p1-url" placeholder="예: https://..."></div>
+        </div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title">2순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="acn-p2-name" placeholder="예: 지크 레이싱 5W-30"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="acn-p2-url" placeholder="예: https://..."></div>
+        </div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title">3순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="acn-p3-name" placeholder="예: 모튤 300V"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="acn-p3-url" placeholder="예: https://..."></div>
+        </div>
       </div>
       <div class="modal-btns">
         <button class="modal-cancel" onclick="closeAddConModal()">취소</button>
@@ -4077,10 +4174,6 @@
         <div class="mf">
           <label>제품 사양</label>
           <input type="text" id="ecn-spec" placeholder="예: NGK 루테늄 HX">
-        </div>
-        <div class="mf">
-          <label>구매 링크 (선택)</label>
-          <input type="url" id="ecn-url" placeholder="예: https://...">
         </div>
         <div class="mf">
           <label>상세 메모 (선택) — 규격·색상코드 등</label>
@@ -4103,6 +4196,23 @@
           </div>
           <div class="mf"><label>짐카나 런수</label><input type="number" id="ecn-gymkhana" min="0" placeholder="0 = 미적용">
           </div>
+        </div>
+        <hr class="mf-divider">
+        <div class="mf-section-lbl">제품 순위 (1~3순위)</div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title r1">1순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="ecn-p1-name" placeholder="예: 메탈로센 5W-30 GT"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="ecn-p1-url" placeholder="예: https://..."></div>
+        </div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title">2순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="ecn-p2-name" placeholder="예: 지크 레이싱 5W-30"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="ecn-p2-url" placeholder="예: https://..."></div>
+        </div>
+        <div class="mf-rank-box">
+          <div class="mf-rank-title">3순위</div>
+          <div class="mf"><label>제품명</label><input type="text" id="ecn-p3-name" placeholder="예: 모튤 300V"></div>
+          <div class="mf"><label>구매링크</label><input type="url" id="ecn-p3-url" placeholder="예: https://..."></div>
         </div>
       </div>
       <div class="modal-btns" style="flex-wrap:wrap;gap:8px">
@@ -5026,12 +5136,28 @@
 
         const alertIco = !visual && w !== null && w >= 100 ? "🚨" : !visual && w !== null && w >= 80 ? "⚠️" : (item.bleed_recommended ? "💧" : "");
 
-        // Detail memo and purchase URL
+        // Detail memo and ranked product URLs (1~3순위)
         const memoHtml = item.detailed_memo
           ? `<div class="con-detail-memo">📝 ${item.detailed_memo.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`
           : '';
-        const urlHtml = item.purchase_url
-          ? `<a class="con-url-btn" href="${item.purchase_url.replace(/"/g,'&quot;')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 구매 링크</a>`
+        const ranks = parseProductRanks(item.purchase_url);
+        const filledRanks = ranks
+          .map((r, idx) => ({ ...r, rank: idx + 1 }))
+          .filter(r => r.name || r.url);
+        const rankHtml = filledRanks.length
+          ? `<div class="con-rank-list">${filledRanks.map(r => {
+              const safeName = r.name
+                ? r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                : '<span style="color:var(--text3)">제품명 미입력</span>';
+              const linkBtn = r.url
+                ? `<a class="con-rank-link" href="${r.url.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 구매</a>`
+                : '';
+              return `<div class="con-rank-item">
+                <span class="con-rank-badge ${r.rank === 1 ? 'r1' : ''}">${r.rank}순위</span>
+                <span class="con-rank-name">${safeName}</span>
+                ${linkBtn}
+              </div>`;
+            }).join('')}</div>`
           : '';
 
         const esc = item.name.replace(/'/g, "\\'");
@@ -5061,8 +5187,8 @@
       <div class="con-spec">${item.spec || "—"}</div>
       ${bleedHtml}
       ${memoHtml}
-      ${urlHtml}
       ${lfHtml}
+      ${rankHtml}
       ${last}
       ${prgHtml}
       <div class="con-actions">
@@ -5188,10 +5314,42 @@
       });
     }
 
+    // ── Ranked Products Helper (1~3순위 stored in purchase_url as JSON, backwards-compatible with plain URL) ──
+    function parseProductRanks(rawUrl) {
+      const empty = () => [{ name: "", url: "" }, { name: "", url: "" }, { name: "", url: "" }];
+      const s = (rawUrl || "").trim();
+      if (!s) return empty();
+      if (s.startsWith("[")) {
+        try {
+          const arr = JSON.parse(s);
+          if (Array.isArray(arr)) {
+            return [0, 1, 2].map(i => ({
+              name: String((arr[i] && arr[i].name) || ""),
+              url: String((arr[i] && arr[i].url) || ""),
+            }));
+          }
+        } catch (_) {}
+      }
+      // Legacy plain URL -> 1순위
+      return [{ name: "", url: s }, { name: "", url: "" }, { name: "", url: "" }];
+    }
+
+    function serializeProductRanks(prefix) {
+      const ranks = [1, 2, 3].map(i => ({
+        name: ($(`${prefix}-p${i}-name`)?.value || "").trim(),
+        url: ($(`${prefix}-p${i}-url`)?.value || "").trim(),
+      }));
+      const hasAny = ranks.some(r => r.name || r.url);
+      return hasAny ? JSON.stringify(ranks) : "";
+    }
+
     // ── Add Consumable Modal ──
     function openAddConModal() {
-      ["acn-name", "acn-spec", "acn-url", "acn-memo", "acn-ms", "acn-ks", "acn-ml", "acn-kl", "acn-circuit", "acn-gymkhana"]
-        .forEach(id => { const el = $(id); if (el) el.value = ""; });
+      [
+        "acn-name", "acn-spec", "acn-memo",
+        "acn-ms", "acn-ks", "acn-ml", "acn-kl", "acn-circuit", "acn-gymkhana",
+        "acn-p1-name", "acn-p1-url", "acn-p2-name", "acn-p2-url", "acn-p3-name", "acn-p3-url"
+      ].forEach(id => { const el = $(id); if (el) el.value = ""; });
       $("addConModal").classList.add("visible");
     }
     function closeAddConModal() {
@@ -5202,7 +5360,7 @@
       if (!name) { toast("소모품 이름을 입력해 주세요.", "err"); return; }
       const payload = {
         item_name: name, spec: $("acn-spec").value || "",
-        purchase_url: $("acn-url").value || "",
+        purchase_url: serializeProductRanks("acn"),
         detailed_memo: $("acn-memo").value || "",
         lifespan_months_short: $("acn-ms").value || 0, lifespan_km_short: $("acn-ks").value || 0,
         lifespan_months_long: $("acn-ml").value || 0, lifespan_km_long: $("acn-kl").value || 0,
@@ -5223,7 +5381,6 @@
       _editingConName = name;
       $("editConNameDisplay").textContent = name;
       $("ecn-spec").value = item.spec || "";
-      $("ecn-url").value = item.purchase_url || "";
       $("ecn-memo").value = item.detailed_memo || "";
       $("ecn-ms").value = item.lifespan_months_short || "";
       $("ecn-ks").value = item.lifespan_km_short || "";
@@ -5231,6 +5388,11 @@
       $("ecn-kl").value = item.lifespan_km_long || "";
       $("ecn-circuit").value = item.lifespan_circuit || "";
       $("ecn-gymkhana").value = item.lifespan_gymkhana || "";
+      const ranks = parseProductRanks(item.purchase_url);
+      [1, 2, 3].forEach((rank, idx) => {
+        $(`ecn-p${rank}-name`).value = ranks[idx].name || "";
+        $(`ecn-p${rank}-url`).value = ranks[idx].url || "";
+      });
       $("editConModal").classList.add("visible");
     }
     function closeEditConModal() {
@@ -5241,7 +5403,7 @@
       if (!_editingConName) return;
       const payload = {
         item_name: _editingConName, spec: $("ecn-spec").value || "",
-        purchase_url: $("ecn-url").value || "",
+        purchase_url: serializeProductRanks("ecn"),
         detailed_memo: $("ecn-memo").value || "",
         lifespan_months_short: $("ecn-ms").value || 0, lifespan_km_short: $("ecn-ks").value || 0,
         lifespan_months_long: $("ecn-ml").value || 0, lifespan_km_long: $("ecn-kl").value || 0,
