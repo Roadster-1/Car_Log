@@ -897,6 +897,32 @@
       color: var(--text2)
     }
 
+    .con-since {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: -6px;
+      margin-bottom: 12px;
+    }
+
+    .con-since-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .con-since-chip strong {
+      color: var(--text1);
+      font-weight: 600;
+    }
+
     .prg-wrap {
       margin-bottom: 14px
     }
@@ -3768,6 +3794,19 @@
         padding-bottom: env(safe-area-inset-bottom, 0px);
       }
 
+      #sidebar {
+        overflow-y: auto;
+      }
+
+      #sidebar .tab-nav,
+      #sidebar #sbEditToggle {
+        display: none;
+      }
+
+      #sidebar .sb-footer {
+        margin-top: 14px;
+      }
+
       #sidebar.mobile-open {
         transform: translateX(0);
       }
@@ -5465,6 +5504,20 @@
     }
 
     // ── Consumables ──
+    function formatElapsedDays(days) {
+      const d = Math.max(0, Math.floor(Number(days) || 0));
+      if (d === 0) return "오늘";
+      if (d < 30) return `${d}일 경과`;
+      if (d < 365) {
+        const months = Math.floor(d / 30.4);
+        const remDays = Math.floor(d - months * 30.4);
+        return remDays > 0 ? `${months}개월 ${remDays}일` : `${months}개월`;
+      }
+      const years = Math.floor(d / 365);
+      const months = Math.floor((d % 365) / 30.4);
+      return months > 0 ? `${years}년 ${months}개월` : `${years}년`;
+    }
+
     function formatLifespan(item, curEnv) {
       const mo = curEnv === "long" ? item.lifespan_months_long : item.lifespan_months_short;
       const km = curEnv === "long" ? item.lifespan_km_long : item.lifespan_km_short;
@@ -5498,10 +5551,26 @@
           ? `<div class="con-lifespan"><span class="lf-label">📏 </span><span class="lf-val">${lfText}</span></div>`
           : `<div class="con-lifespan" style="color:var(--text3);font-style:italic;font-size:10px">📏 수명 기준 미설정 (육안 점검 모드)</div>`;
 
-        // Last replaced
+        // Last replaced & elapsed stats since last replacement
         const last = item.last_replaced
           ? `<div class="con-last">마지막 교체: <span>${item.last_replaced.date}</span> / <span>${(item.last_replaced.odometer || 0).toLocaleString()}km</span></div>`
           : `<div class="con-last">교체 기록 없음</div>`;
+
+        let sinceHtml = "";
+        if (item.since_last) {
+          const sl = item.since_last;
+          const elapsedStr = formatElapsedDays(sl.days);
+          const distStr = `+${Number(sl.distance || 0).toLocaleString("ko-KR")}km`;
+          const circStr = `${Number(sl.circuit_laps || 0).toLocaleString("ko-KR")} Laps`;
+          const gymStr = `${Number(sl.gymkhana_runs || 0).toLocaleString("ko-KR")}런`;
+          const prefixTitle = sl.is_fallback ? "기준일 이후" : "교체 후";
+          sinceHtml = `<div class="con-since" title="${prefixTitle} 누적 사용량">
+            <span class="con-since-chip">⏱️ <strong>${elapsedStr}</strong></span>
+            <span class="con-since-chip">🛣️ <strong>${distStr}</strong></span>
+            <span class="con-since-chip">🏁 서킷 <strong>${circStr}</strong></span>
+            <span class="con-since-chip">🚩 짐카나 <strong>${gymStr}</strong></span>
+          </div>`;
+        }
 
         // Progress bar or visual badge
         let prgHtml;
@@ -5582,6 +5651,7 @@
       ${lfHtml}
       ${rankHtml}
       ${last}
+      ${sinceHtml}
       ${prgHtml}
       <div class="con-actions">
         <button class="reset-btn" onclick="event.stopPropagation();openHistoryModal('${esc}')">📋 교환 이력</button>

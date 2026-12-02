@@ -354,47 +354,42 @@
     const bleedDone = Boolean(rep.conRow && rep.conRow.last_bled_date && rep.conRow.last_bled_cycle_ref === cycleRef);
     const lastBledDate = bleedDone ? rep.conRow.last_bled_date : null;
 
-    if (lm <= 0 && lk <= 0 && lc <= 0 && lg <= 0) {
-      return {
-        wear: null,
-        visual: true,
-        lastReplaced: rep.lastDate ? { date: rep.lastDate, odometer: rep.lastOdo } : null,
-        bleedRecommended: false,
-        bleedDone,
-        lastBledDate,
-        cycleRef,
-      };
-    }
-
     let baseDate = rep.lastDate;
     let baseOdo = rep.lastOdo;
     let baseCircuit = rep.lastCircuit;
     let baseGym = rep.lastGym;
+    let isFallback = false;
 
     if (!baseDate) {
       baseDate = getFallbackStartDate(snap);
-      if (!baseDate) {
-        return {
-          wear: null,
-          visual: false,
-          lastReplaced: null,
-          bleedRecommended: false,
-          bleedDone,
-          lastBledDate,
-          cycleRef,
-        };
-      }
+      isFallback = true;
       baseOdo = 0;
       baseCircuit = 0;
       baseGym = 0;
     }
 
-    const lastDt = parseDateYMD(baseDate);
-    if (!lastDt) {
+    const lastDt = baseDate ? parseDateYMD(baseDate) : null;
+    const days = lastDt ? Math.max(0, (Date.now() - lastDt.getTime()) / 86400000) : null;
+    const dist = lastDt ? Math.max(0, currentOdo - baseOdo) : null;
+    const circLaps = lastDt ? Math.max(0, totalCircuit - baseCircuit) : null;
+    const gymRuns = lastDt ? Math.max(0, totalGym - baseGym) : null;
+
+    const sinceLast = lastDt
+      ? {
+          days: Math.floor(days),
+          distance: dist,
+          circuit_laps: circLaps,
+          gymkhana_runs: gymRuns,
+          is_fallback: isFallback,
+        }
+      : null;
+
+    if (lm <= 0 && lk <= 0 && lc <= 0 && lg <= 0) {
       return {
         wear: null,
-        visual: false,
+        visual: true,
         lastReplaced: rep.lastDate ? { date: rep.lastDate, odometer: rep.lastOdo } : null,
+        sinceLast: rep.lastDate ? sinceLast : null,
         bleedRecommended: false,
         bleedDone,
         lastBledDate,
@@ -402,10 +397,18 @@
       };
     }
 
-    const days = Math.max(0, (Date.now() - lastDt.getTime()) / 86400000);
-    const dist = Math.max(0, currentOdo - baseOdo);
-    const circLaps = Math.max(0, totalCircuit - baseCircuit);
-    const gymRuns = Math.max(0, totalGym - baseGym);
+    if (!lastDt) {
+      return {
+        wear: null,
+        visual: false,
+        lastReplaced: rep.lastDate ? { date: rep.lastDate, odometer: rep.lastOdo } : null,
+        sinceLast: null,
+        bleedRecommended: false,
+        bleedDone,
+        lastBledDate,
+        cycleRef,
+      };
+    }
 
     const um = lm > 0 ? 100.0 / lm : 0;
     const uk = lk > 0 ? 100.0 / (lk / 1000.0) : 0;
@@ -424,6 +427,7 @@
       wear,
       visual: false,
       lastReplaced: rep.lastDate ? { date: rep.lastDate, odometer: rep.lastOdo } : null,
+      sinceLast,
       bleedRecommended,
       bleedDone,
       lastBledDate,
@@ -692,6 +696,7 @@
           wear: wInfo.wear,
           visual_inspection: wInfo.visual,
           last_replaced: wInfo.lastReplaced,
+          since_last: wInfo.sinceLast,
           lifespan_months_short: cfg.lifespan_months_short || 0,
           lifespan_km_short: cfg.lifespan_km_short || 0,
           lifespan_months_long: cfg.lifespan_months_long || 0,
