@@ -737,6 +737,35 @@
       color: #c084fc
     }
 
+    .tb-종합검사 {
+      background: rgba(56, 189, 248, .22);
+      color: #38bdf8
+    }
+
+    #inspWarningBanner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, .14), rgba(58, 134, 255, .08));
+      border: 1px solid rgba(56, 189, 248, .5);
+      color: #7dd3fc;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #inspWarningBanner.visible {
+      display: flex;
+    }
+
+    #inspWarningBanner.overdue {
+      background: linear-gradient(135deg, rgba(239, 35, 60, .16), rgba(239, 35, 60, .08));
+      border-color: rgba(239, 35, 60, .55);
+      color: #ff6b6b;
+    }
+
     .tb-주행거리 {
       background: rgba(160, 160, 184, .15);
       color: #a0a0b8
@@ -4175,6 +4204,10 @@
         <span class="ins-warn-icon">⚠️</span>
         <div class="ins-warn-text" id="insWarningText">자동차 보험 갱신 기간입니다</div>
       </div>
+      <div id="inspWarningBanner">
+        <span class="ins-warn-icon">🔍</span>
+        <div class="ins-warn-text" id="inspWarningText">자동차 종합검사 기간입니다</div>
+      </div>
 
       <div class="stats-row">
         <div class="stat-card">
@@ -4271,6 +4304,7 @@
         <button class="ltab-btn" onclick="switchLF('drive',this)">🗺️ 주행/장소</button>
         <button class="ltab-btn" onclick="switchLF('ins',this)">🛡️ 보험</button>
         <button class="ltab-btn" onclick="switchLF('tax',this)">🚗 자동차세</button>
+        <button class="ltab-btn" onclick="switchLF('insp',this)">🔍 종합검사</button>
         <button class="ltab-btn" onclick="switchLF('odo',this)">📍 주행거리 갱신</button>
       </div>
 
@@ -4438,6 +4472,19 @@
               placeholder="예: 1기분 자동차세 납부" style="min-height:56px"></textarea></div>
         </div>
         <button class="sbmt-btn" onclick="submitTax()">🚗 자동차세 기록 저장</button>
+      </div>
+
+      <!-- 자동차 종합검사 -->
+      <div class="log-form card" id="form-insp">
+        <div class="fgrid">
+          <div class="fg"><label class="flbl">검사일 *</label><input type="date" class="finp" id="finsp-date"></div>
+          <div class="fg"><label class="flbl">주행거리 (km)</label><input type="number" class="finp" id="finsp-odo" placeholder="예: 35000"></div>
+          <div class="fg"><label class="flbl">검사 비용 (원)</label><input type="number" class="finp" id="finsp-cost" placeholder="예: 65000"></div>
+          <div class="fg"><label class="flbl">다음 유효기간 만료일 (2년 주기 자동)</label><input type="date" class="finp" id="finsp-next-exp"></div>
+          <div class="fg full"><label class="flbl">메모 (검사소 / 합격 여부 등)</label><textarea class="ftxt" id="finsp-notes" placeholder="예: 교통안전공단 검사소 종합검사 합격" style="min-height:56px"></textarea></div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">※ 자동차관리법 기준: 비사업용 승용차 2년 주기 · 검사 가능 기간은 유효기간 만료일 전 90일 ~ 후 31일</div>
+        <button class="sbmt-btn" onclick="submitInsp()">🔍 종합검사 기록 저장</button>
       </div>
 
       <!-- 주행거리 갱신 -->
@@ -4719,6 +4766,11 @@
           <label>차량 최초 출고일 (미교체 소모품 시간 기준)</label>
           <input type="date" id="asm-release-date">
           <span style="font-size:10px;color:var(--text3);margin-top:4px;display:block">입력 시 교체 이력 없는 소모품의 시간 마모율이 이 날짜부터 정확히 계산됩니다. (미입력 시 DB 첫 기록일 사용)</span>
+        </div>
+        <div class="mf">
+          <label>자동차 종합검사 유효기간 만료일 (2년 주기)</label>
+          <input type="date" id="asm-insp-expiry">
+          <span style="font-size:10px;color:var(--text3);margin-top:4px;display:block">만료일 전 90일 ~ 후 31일 구간에 진입하면 홈 화면에 종합검사 알림이 표시됩니다.</span>
         </div>
         <div class="mf">
           <label>인수 시 주행거리 (Initial Odometer, km)</label>
@@ -5163,6 +5215,8 @@
             await CarLogDB.logOdometer(body); return _fakeResponse(true, { message: "주행거리가 갱신되었습니다.", odometer: Number(body.odometer) });
           case path === "/api/log/vehicle_tax":
             await CarLogDB.logVehicleTax(body); return _fakeResponse(true, { message: "자동차세 기록이 저장되었습니다." });
+          case path === "/api/log/inspection":
+            await CarLogDB.logInspection(body); return _fakeResponse(true, { message: "자동차 종합검사 기록이 저장되었습니다." });
           case path === "/api/logs/all":
             return _fakeResponse(true, { logs: await CarLogDB.getAllLogs() });
           case path === "/api/logs/delete":
@@ -5287,7 +5341,7 @@
 
     function setDates() {
       const t = today();
-      ["ff-date", "fm-date", "ft-date", "fd-date", "fo-date", "ftax-date"].forEach(id => {
+      ["ff-date", "fm-date", "ft-date", "fd-date", "fo-date", "ftax-date", "finsp-date"].forEach(id => {
         const el = $(id); if (el && !el.value) el.value = t;
       });
     }
@@ -5373,6 +5427,21 @@
         banner.classList.add("visible");
       } else {
         banner.classList.remove("visible");
+      }
+
+      const inspBanner = $("inspWarningBanner");
+      if (inspBanner && d.inspection_warning) {
+        const iw = d.inspection_warning;
+        if (iw.overdue) {
+          $("inspWarningText").textContent = `🚨 자동차 종합검사 기간이 경과했습니다! (만료일: ${iw.expiry_date} / 가능 기간: ${iw.window_start} ~ ${iw.window_end})`;
+          inspBanner.classList.add("visible", "overdue");
+        } else {
+          $("inspWarningText").textContent = `🔍 자동차 종합검사 가능 기간입니다 (만료일: ${iw.expiry_date} / 가능 기간: ${iw.window_start} ~ ${iw.window_end}, 마감 D-${iw.days_left})`;
+          inspBanner.classList.remove("overdue");
+          inspBanner.classList.add("visible");
+        }
+      } else if (inspBanner) {
+        inspBanner.classList.remove("visible", "overdue");
       }
 
       // Charts: show row only when at least one chart has data
@@ -6012,6 +6081,33 @@
       else toast(d.error, "err");
     }
 
+    async function submitInsp() {
+      const date = $("finsp-date").value;
+      if (!date) { toast("검사일은 필수입니다.", "err"); return; }
+      let nextExp = $("finsp-next-exp").value;
+      if (!nextExp) {
+        try {
+          const s = await (await fetch("/api/app_settings")).json();
+          const base = s.inspection_expiry_date || "2027-02-17";
+          const m = base.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (m) nextExp = `${Number(m[1]) + 2}-${m[2]}-${m[3]}`;
+        } catch (_) {}
+      }
+      const p = {
+        date,
+        odometer: $("finsp-odo").value,
+        cost: $("finsp-cost").value,
+        notes: $("finsp-notes").value,
+        next_expiry_date: nextExp || "",
+      };
+      const r = await post("/api/log/inspection", p); const d = await r.json();
+      if (r.ok) {
+        toast(d.message);
+        $("finsp-cost").value = ""; $("finsp-notes").value = ""; $("finsp-next-exp").value = "";
+        loadHome(); loadLogList();
+      } else toast(d.error, "err");
+    }
+
     async function submitTax() {
       const p = { date: $("ftax-date").value, cost: $("ftax-cost").value, notes: $("ftax-notes").value };
       if (!p.date || !p.cost) { toast("납부일과 세액은 필수입니다.", "err"); return; }
@@ -6228,7 +6324,7 @@
     }
 
     // ── Monthly filter helpers ──
-    const FILTER_TABS = ['전체', '주유', '정비', '트랙', '주행/장소', '보험', '자동차세', '주행거리 갱신'];
+    const FILTER_TABS = ['전체', '주유', '정비', '트랙', '주행/장소', '보험', '자동차세', '종합검사', '주행거리 갱신'];
 
     function renderMonthlyLogList(type) {
       const filtered = type === '전체' ? _monthlyLogsAll : _monthlyLogsAll.filter(l => {
@@ -6714,7 +6810,7 @@
       }
     }
 
-    $("carCardModal").addEventListener("click", e => { if (e.target === $("carCardModal")) closeCarCard(); });
+    // Backdrop click close disabled: close only via close button
 
     // ── Reset ──
     function triggerReset() { $("resetModal1").classList.add("visible"); }
@@ -6781,11 +6877,7 @@
       } else toast(d.error || "오류 발생", "err");
     }
 
-    // Close modals on backdrop click
-    ["editModal", "addConModal", "editConModal", "resetModal1", "resetModal2", "appSettingsModal", "historyModal", "addRouteModal"].forEach(id => {
-      const el = $(id);
-      if (el) el.addEventListener("click", e => { if (e.target === el) el.classList.remove("visible"); });
-    });
+    // Backdrop click close disabled: close only via cancel/close buttons
 
     // ── App Settings ──
     function openAppSettingsModal() {
@@ -6796,6 +6888,7 @@
         $("asm-threshold").value = d.alert_threshold || "80";
         $("asm-release-date").value = d.vehicle_release_date || "";
         $("asm-initial-odo").value = d.initial_odometer || "";
+        if ($("asm-insp-expiry")) $("asm-insp-expiry").value = d.inspection_expiry_date || "2027-02-17";
         $("asm-tune-pt").value = d.tune_powertrain || "";
         $("asm-tune-sc").value = d.tune_suspension_chassis || "";
         $("asm-tune-ew").value = d.tune_exterior_wheels || "";
@@ -6905,6 +6998,7 @@
       const threshold = parseInt($("asm-threshold").value) || 80;
       const releaseDate = $("asm-release-date").value || "";
       const initialOdo = $("asm-initial-odo").value || "";
+      const inspExpiry = $("asm-insp-expiry") ? ($("asm-insp-expiry").value || "2027-02-17") : "2027-02-17";
       const tunePt = $("asm-tune-pt").value || "";
       const tuneSc = $("asm-tune-sc").value || "";
       const tuneEw = $("asm-tune-ew").value || "";
@@ -6924,6 +7018,7 @@
         alert_threshold: threshold,
         vehicle_release_date: releaseDate,
         initial_odometer: initialOdo,
+        inspection_expiry_date: inspExpiry,
         tune_powertrain: tunePt,
         tune_suspension_chassis: tuneSc,
         tune_exterior_wheels: tuneEw,

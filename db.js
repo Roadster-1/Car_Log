@@ -177,6 +177,27 @@
     return Number.isNaN(dt.getTime()) ? null : dt;
   }
 
+  function formatDateYMD(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function addDaysYMD(ymd, deltaDays) {
+    const dt = parseDateYMD(ymd);
+    if (!dt) return "";
+    dt.setDate(dt.getDate() + deltaDays);
+    return formatDateYMD(dt);
+  }
+
+  function addYearsYMD(ymd, deltaYears) {
+    const dt = parseDateYMD(ymd);
+    if (!dt) return "";
+    dt.setFullYear(dt.getFullYear() + deltaYears);
+    return formatDateYMD(dt);
+  }
+
   // SHA-256 해시 (Web Crypto 지원 시 사용, 비보안 컨텍스트용 폴백 포함)
   async function hashPin(pin) {
     const text = "mx5-nd2-pin::" + String(pin || "");
@@ -514,6 +535,29 @@
         }
       }
 
+      // 자동차 종합검사 알림 (자동차관리법: 만료일 전 90일 ~ 만료일 후 31일)
+      // 기본 만료일: 2027-02-17 (최초등록일 2021-02-18 기준 2년 주기)
+      const inspExpiry = (appMap.inspection_expiry_date || "2027-02-17").trim();
+      let inspectionWarning = null;
+      const inspExpDt = parseDateYMD(inspExpiry);
+      if (inspExpDt) {
+        const winStartStr = addDaysYMD(inspExpiry, -90);
+        const winEndStr = addDaysYMD(inspExpiry, 31);
+        const winStartDt = parseDateYMD(winStartStr);
+        const winEndDt = parseDateYMD(winEndStr);
+        const nowDt = parseDateYMD(todayStr());
+        if (winStartDt && winEndDt && nowDt && nowDt >= winStartDt) {
+          const daysLeft = Math.round((winEndDt.getTime() - nowDt.getTime()) / 86400000);
+          inspectionWarning = {
+            expiry_date: inspExpiry,
+            window_start: winStartStr,
+            window_end: winEndStr,
+            days_left: daysLeft,
+            overdue: daysLeft < 0,
+          };
+        }
+      }
+
       // 인수 후 주행거리
       const initialOdo = toIntOrNull(appMap.initial_odometer);
       const drivenSinceAcquisition = initialOdo !== null && currentOdo > initialOdo ? currentOdo - initialOdo : null;
@@ -618,7 +662,8 @@
         recent.push({ date: r.date, type: "주유", desc: `${r.fuel_volume}L 주유`, cost: r.cost || 0, created_at: r.created_at || "", row_id: r.id });
       }
       for (const r of snap.maintenance || []) {
-        recent.push({ date: r.date, type: "정비", desc: r.item, cost: r.cost || 0, created_at: r.created_at || "", row_id: r.id });
+        const isInsp = r.item === "자동차 종합검사";
+        recent.push({ date: r.date, type: isInsp ? "종합검사" : "정비", desc: isInsp ? (r.notes || "자동차 종합검사") : r.item, cost: r.cost || 0, created_at: r.created_at || "", row_id: r.id });
       }
       for (const r of snap.track_sessions || []) {
         const desc = r.session_type === "서킷 세션" ? `${r.session_type} ${r.count} Laps` : `${r.session_type} ${r.count}회`;
@@ -656,6 +701,7 @@
         recent_logs: recent.slice(0, 5),
         is_first_run: isFirstRun,
         insurance_warning: insuranceWarning,
+        inspection_warning: inspectionWarning,
         fuel_trend: fuelTrendLast6,
         monthly_expenditure: monthlyExpenditure,
         alert_threshold: alertThreshold,
@@ -1057,6 +1103,31 @@
       );
     },
 
+    async logInspection(data) {
+      if (!data.date) throw new Error("검사일은 필수입니다.");
+      const sb = getClient();
+      assertOk(
+        await sb.from("maintenance").insert({
+          date: data.date,
+          odometer: toIntOrNull(data.odometer),
+          item: "자동차 종합검사",
+          notes: data.notes || "자동차 종합검사 합격",
+          cost: toInt(data.cost, 0),
+          created_at: new Date().toISOString(),
+        }),
+        "logInspection"
+      );
+      if (data.next_expiry_date && parseDateYMD(data.next_expiry_date)) {
+        assertOk(
+          await sb.from("app_settings").upsert(
+            [{ key: "inspection_expiry_date", value: data.next_expiry_date }],
+            { onConflict: "key" }
+          ),
+          "logInspection expiry"
+        );
+      }
+    },
+
     async logVehicleTax(data) {
       if (!data.date || !data.cost) throw new Error("날짜와 세액은 필수입니다.");
       const sb = getClient();
@@ -1095,13 +1166,14 @@
         });
       }
       for (const r of snap.maintenance || []) {
+        const isInsp = r.item === "자동차 종합검사";
         logs.push({
           table: "maintenance",
           id: r.id,
           date: r.date,
-          type: "정비",
+          type: isInsp ? "종합검사" : "정비",
           odometer: r.odometer,
-          desc: r.item,
+          desc: isInsp ? (r.notes || "자동차 종합검사") : r.item,
           notes: r.notes || "",
           cost: r.cost || 0,
           item: r.item,
@@ -1299,7 +1371,8 @@
         monthlyLogs.push({ type: "주유", date: r.date, odometer: r.odometer, desc: `${r.fuel_volume}L 주유`, cost: r.cost || 0 });
       }
       for (const r of (snap.maintenance || []).filter((x) => x.date && x.date.startsWith(month))) {
-        monthlyLogs.push({ type: "정비", date: r.date, odometer: r.odometer, desc: r.item, notes: r.notes || "", cost: r.cost || 0 });
+        const isInsp = r.item === "자동차 종합검사";
+        monthlyLogs.push({ type: isInsp ? "종합검사" : "정비", date: r.date, odometer: r.odometer, desc: isInsp ? (r.notes || "자동차 종합검사") : r.item, notes: r.notes || "", cost: r.cost || 0 });
       }
       for (const r of (snap.track_sessions || []).filter((x) => x.date && x.date.startsWith(month))) {
         const desc = r.session_type === "서킷 세션" ? `${r.session_type} ${r.count} Laps` : `${r.session_type} ${r.count}회`;
@@ -1391,6 +1464,7 @@
         alert_threshold: m.alert_threshold || "80",
         vehicle_release_date: m.vehicle_release_date || "",
         initial_odometer: m.initial_odometer || "",
+        inspection_expiry_date: m.inspection_expiry_date || "2027-02-17",
         sidebar_order: m.sidebar_order || '["home","consumables","monthly","logs","routes"]',
         profile_photo_path: m.profile_photo_path || "",
         profile_photo_landscape: m.profile_photo_landscape || m.profile_photo_path || "",
@@ -1408,7 +1482,7 @@
     async setAppSettings(data) {
       const editable = [
         "app_title", "accent_color", "alert_threshold", "vehicle_release_date",
-        "initial_odometer", "sidebar_order",
+        "initial_odometer", "inspection_expiry_date", "sidebar_order",
         "profile_photo_path", "profile_photo_landscape", "profile_photo_portrait",
         "tune_powertrain", "tune_suspension_chassis", "tune_exterior_wheels",
         "tune_interior", "dark_mode", "pin_hash", "pin_enabled",
